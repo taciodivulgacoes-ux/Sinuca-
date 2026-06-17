@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placar de Sinuca 61 - Ultimate 4K</title>
+    <style>
+        :root {
+            --bg-principal: #0a0f0d;
+            --bg-container: rgba(20, 30, 26, 0.75);
+            --feltro-mesa: #11251c;
+            --neon-j1: #3498db;
+            --neon-j2: #e67e22;
+            --verde-vez: #2ecc71;
+            --ouro: #f1c40f;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at center, #162e22 0%, var(--bg-principal) 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #canvas-fogos {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .container {
+            background: var(--bg-container);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 35px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            z-index: 20;
+            transition: all 0.5s ease;
+        }
+
+        h1 {
+            margin-top: 0;
+            color: #ffffff;
+            font-size: 26px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #fff 0%, #aeb6bf 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .config-nomes {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .config-nomes input {
+            flex: 1;
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.4);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .config-nomes input:focus {
+            border-color: var(--ouro);
+            background: rgba(0, 0, 0, 0.6);
+            outline: none;
+        }
+
+        /* Painel dos Jogadores com Foco Dinâmico */
+        .painel-jogadores {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .jogador-box {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 15px;
+            border-radius: 18px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0.35; /* Adversário fica sem foco por padrão */
+            filter: blur(1px) grayscale(30%);
+        }
+
+        #box-j1 { border-color: rgba(52, 152, 219, 0.1); }
+        #box-j2 { border-color: rgba(230, 126, 34, 0.1); }
+
+        /* Jogador Ativo ganha foco total e bordas coloridas originais */
+        .jogador-box.ativo {
+            opacity: 1;
+            filter: none;
+        }
+        #box-j1.ativo {
+            border-color: var(--neon-j1);
+            background: rgba(52, 152, 219, 0.05);
+        }
+        #box-j2.ativo {
+            border-color: var(--neon-j2);
+            background: rgba(230, 126, 34, 0.05);
+        }
+
+        /* Nome Piscando em Verde Neon */
+        @keyframes piscarVerde {
+            0% { color: #ffffff; text-shadow: none; }
+            100% { color: var(--verde-vez); text-shadow: 0 0 12px rgba(46, 204, 113, 0.8); }
+        }
+
+        .jogador-box.ativo .nome-jogador {
+            animation: piscarVerde 0.8s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .nome-jogador {
+            font-size: 16px;
+            font-weight: 700;
+            color: #aeb6bf;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pontos {
+            font-size: 56px;
+            font-weight: 900;
+            color: #ffffff;
+            margin: 10px 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .bolas-matadas-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            min-height: 36px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px;
+            border-radius: 12px;
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Seção Central da Mesa */
+        .secao-mesa {
+            background: var(--feltro-mesa);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 25px;
+        }
+
+        .mesa-topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .titulo-secao {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #85929e;
+            letter-spacing: 1.5px;
+        }
+
+        .btn-modo-apagar {
+            background: rgba(231, 76, 60, 0.15);
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+            padding: 6px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s ease;
+        }
+        .btn-modo-apagar.ativo {
+            background: #e74c3c;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.4);
+            border-color: transparent;
+        }
+
+        .mesa-bolas {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            justify-items: center;
+        }
+
+        /* Design das Bolas Esféricas Premium */
+        .bola {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background-image: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.4) 0%, rgba(0,0,0,0.4) 80%);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5), inset 0 -4px 10px rgba(0,0,0,0.6);
+        }
+        .bola:hover { transform: scale(1.08); }
+
+        .bola.miniatura {
+            width: 26px;
+            height: 26px;
+            font-size: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+        }
+        body.modo-deletar-ativo .bola.miniatura {
+            animation: balanco 0.3s infinite alternate;
+            border: 1px solid #fff;
+        }
+
+        @keyframes balanco { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
+
+        /* Cores Oficiais */
+        .bola-1 { background-color: #f1c40f; color: #000; } 
+        .bola-2 { background-color: #2980b9; color: #fff; } 
+        .bola-3 { background-color: #e74c3c; color: #fff; } 
+        .bola-4 { background-color: #8e44ad; color: #fff; } 
+        .bola-5 { background-color: #e67e22; color: #fff; } 
+        .bola-6 { background-color: #27ae60; color: #fff; } 
+        .bola-7 { background-color: #a04000; color: #fff; } 
+        .bola-8 { background-color: #111111; color: #fff; } 
+        
+        /* Listradas */
+        .bola-9 { background-color: #f1c40f; color: #000; border: 3px double #fff; } 
+        .bola-10 { background-color: #2980b9; color: #fff; border: 3px double #fff; }
+        .bola-11 { background-color: #e74c3c; color: #fff; border: 3px double #fff; }
+        .bola-12 { background-color: #8e44ad; color: #fff; border: 3px double #fff; }
+        .bola-13 { background-color: #e67e22; color: #fff; border: 3px double #fff; }
+        .bola-14 { background-color: #27ae60; color: #fff; border: 3px double #fff; }
+        .bola-15 { background-color: #7f8c8d; color: #fff; border: 3px double #fff; }
+
+        .bola.matada { visibility: hidden; opacity: 0; pointer-events: none; }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+        }
+
+        /* ---------------- TELA CHEIA DE CAMPEÃO (FIM DE JOGO) ---------------- */
+        .tela-campeao {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #11271c 10%, #050a07 100%);
+            border-radius: 24px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            animation: fadeIn 0.6s ease forwards;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .elementos-vitoria {
+            font-size: 75px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            animation: bounce 1s infinite alternate ease-in-out;
+        }
+
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-15px); } }
+
+        .titulo-vitoria {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--ouro);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .nome-campeao-final {
+            font-size: 46px;
+            font-weight: 900;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+            max-width: 90%;
+            word-wrap: break-word;
+        }
+
+        .placar-final {
+            font-size: 20px;
+            color: #aeb6bf;
+            font-weight: 600;
+            margin-bottom: 40px;
+        }
+
+        .btn-revanche {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            border: none;
+            padding: 16px 45px;
+            font-size: 16px;
+            font-weight: 800;
+            border-radius: 14px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 8px 25px rgba(46, 204, 113, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-revanche:hover {
+            transform: scale(1.05);
+            box-shadow: 0 12px 30px rgba(46, 204, 113, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-fogos"></canvas>
+
+    <div class="container" id="container-principal">
+        
+        <div class="tela-campeao" id="tela-vencedor">
+            <div class="titulo-vitoria">Vencedor da Partida</div>
+            <div class="elementos-vitoria">🏆🥢</div> <div class="nome-campeao-final" id="nome-campeao">JOGADOR 1</div>
+            <div class="placar-final" id="placar-final-texto">Placar: 65 vs 40</div>
+            <button class="btn-revanche" onclick="reiniciarJogo()">Nova Partida (Revanche)</button>
+        </div>
+
+        <h1>Placar Sinuca 61</h1>
+        
+        <div class="config-nomes">
+            <input type="text" id="input-j1" placeholder="Nome Jogador 1" oninput="atualizarNomesExibicao()">
+            <input type="text" id="input-j2" placeholder="Nome Jogador 2" oninput="atualizarNomesExibicao()">
+        </div>
+
+        <div class="painel-jogadores">
+            <div class="jogador-box ativo" id="box-j1" onclick="mudarJogador(1)">
+                <div class="nome-jogador" id="label-j1">Jogador 1</div>
+                <div class="pontos" id="pontos-j1">0</div>
+                <div class="bolas-matadas-container" id="historico-j1"></div>
+            </div>
+            
+            <div class="jogador-box" id="box-j2" onclick="mudarJogador(2)">
+                <div class="nome-jogador" id="label-j2">Jogador 2</div>
+                <div class="pontos" id="pontos-j2">0</div>
+                <div class="bolas-matadas-container" id="historico-j2"></div>
+            </div>
+        </div>
+
+        <div class="secao-mesa">
+            <div class="mesa-topo">
+                <div class="titulo-secao">Bolas na Mesa</div>
+                <button class="btn-modo-apagar" id="btn-deletar" onclick="alternarModoApagar()">Ativar Correção</button>
+            </div>
+            <div class="mesa-bolas" id="mesa"></div>
+        </div>
+
+        <button class="btn-reset" onclick="reiniciarJogo()">Reiniciar</button>
+    </div>
+
+    <script>
+        const bolasConfig = [
+            { num: 1, classe: 'bola-1' }, { num: 2, classe: 'bola-2' }, { num: 3, classe: 'bola-3' },
+            { num: 4, classe: 'bola-4' }, { num: 5, classe: 'bola-5' }, { num: 6, classe: 'bola-6' },
+            { num: 7, classe: 'bola-7' }, { num: 8, classe: 'bola-8' }, { num: 9, classe: 'bola-9' },
+            { num: 10, classe: 'bola-10' }, { num: 11, classe: 'bola-11' }, { num: 12, classe: 'bola-12' },
+            { num: 13, classe: 'bola-13' }, { num: 14, classe: 'bola-14' }, { num: 15, classe: 'bola-15' }
+        ];
+
+        let pontosJ1 = 0;
+        let pontosJ2 = 0;
+        let bolasJ1 = [];
+        let bolasJ2 = [];
+        let jogadorAtivo = 1;
+        let jogoFinalizado = false;
+        let modoApagarAtivo = false;
+        const limiteVitoria = 61;
+
+        const mesaElement = document.getElementById('mesa');
+        const btnDeletar = document.getElementById('btn-deletar');
+        const telaVencedor = document.getElementById('tela-vencedor');
+
+        function getNomeJogador(num) {
+            const n1 = document.getElementById(`input-j1`).value.trim();
+            const n2 = document.getElementById(`input-j2`).value.trim();
+            if (num === 1) return n1 || "Jogador 1";
+            return n2 || "Jogador 2";
+        }
+
+        function atualizarNomesExibicao() {
+            document.getElementById('label-j1').innerText = getNomeJogador(1);
+            document.getElementById('label-j2').innerText = getNomeJogador(2);
+        }
+
+        function criarMesa() {
+            mesaElement.innerHTML = '';
+            bolasConfig.forEach(bola => {
+                const b = document.createElement('div');
+                b.classList.add('bola', bola.classe);
+                b.innerText = bola.num;
+                b.id = `mesa-bola-${bola.num}`;
+                b.addEventListener('click', () => matarBola(bola));
+                mesaElement.appendChild(b);
+            });
+        }
+
+        function mudarJogador(num) {
+            if (jogoFinalizado || modoApagarAtivo) return; 
+            jogadorAtivo = num;
+            document.getElementById('box-j1').classList.toggle('ativo', num === 1);
+            document.getElementById('box-j2').classList.toggle('ativo', num === 2);
+        }
+
+        function alternarModoApagar() {
+            if (jogoFinalizado) return;
+            modoApagarAtivo = !modoApagarAtivo;
+            btnDeletar.classList.toggle('ativo', modoApagarAtivo);
+            document.body.classList.toggle('modo-deletar-ativo', modoApagarAtivo);
+            btnDeletar.innerText = modoApagarAtivo ? "Modo Apagar: LIGADO" : "Ativar Correção";
+        }
+
+        function matarBola(bolaObj) {
+            if (jogoFinalizado || modoApagarAtivo) return;
+
+            const valor = bolaObj.num;
+            document.getElementById(`mesa-bola-${valor}`).classList.add('matada');
+
+            if (jogadorAtivo === 1) {
+                pontosJ1 += valor;
+                bolasJ1.push(bolaObj);
+                bolasJ1.sort((a, b) => a.num - b.num);
+            } else {
+                pontosJ2 += valor;
+                bolasJ2.push(bolaObj);
+                bolasJ2.sort((a, b) => a.num - b.num);
+            }
+
+            atualizarPainel();
+            renderizarHistoricos();
+        }
+
+        function apagarBolaGravada(numBola, dono) {
+            if (!modoApagarAtivo || jogoFinalizado) return;
+
+            document.getElementById(`mesa-bola-${numBola}`).classList.remove('matada');
+
+            if (dono === 1) {
+                pontosJ1 -= numBola;
+                bolasJ1 = bolasJ1.filter(b => b.num !== numBola);
+            } else {
+                pontosJ2 -= numBola;
+                bolasJ2 = bolasJ2.filter(b => b.num !== numBola);
+            }
+
+            alternarModoApagar(); 
+            atualizarPainel();
+            renderizarHistoricos();
+        }
+
+        function renderizarHistoricos() {
+            const h1 = document.getElementById('historico-j1');
+            const h2 = document.getElementById('historico-j2');
+            h1.innerHTML = '';
+            bolasJ1.forEach(b => {
+                const mini = document.createElement('div');
+                mini.classList.add('bola', b.classe, 'miniatura');
+                mini.innerText = b.num;
+                mini.onclick = (e) => { e.stopPropagation(); if(modoApagarAtivo) apagarBolaGravada(b.num, 1); };
+                h1.appendChild(mini);
+            });
+            h2.innerHTML = '';
+            bolasJ2.forEach(b => {
+                const mini = document.createElement('div');
+                mini.classList.add('bola', b.classe, 'miniatura');
+                mini.innerText = b.num;
+                mini.onclick = (e) => { e.stopPropagation(); if(modoApagarAtivo) apagarBolaGravada(b.num, 2); };
+                h2.appendChild(mini);
+            });
+        }
+
+        function atualizarPainel() {
+            document.getElementById('pontos-j1').innerText = pontosJ1;
+            document.getElementById('pontos-j2').innerText = pontosJ2;
+
+            if (pontosJ1 >= limiteVitoria) {
+                dispararVitoria(getNomeJogador(1), pontosJ1, pontosJ2);
+            } else if (pontosJ2 >= limiteVitoria) {
+                dispararVitoria(getNomeJogador(2), pontosJ2, pontosJ1);
+            }
+        }
+
+        function dispararVitoria(nome, pontosGanhador, pontosPerdedor) {
+            jogoFinalizado = true;
+            document.getElementById('nome-campeao').innerText = nome;
+            document.getElementById('placar-final-texto').innerText = `Placar final: ${pontosGanhador} vs ${pontosPerdedor}`;
+            
+            // Exibe a tela cheia de vitória
+            telaVencedor.style.display = 'flex';
+            soltarFogos();
+        }
+
+        function reiniciarJogo() {
+            pontosJ1 = 0;
+            pontosJ2 = 0;
+            bolasJ1 = [];
+            bolasJ2 = [];
+            jogoFinalizado = false;
+            if(modoApagarAtivo) alternarModoApagar();
+            pararFogos();
+            
+            // Oculta a tela cheia de vitória
+            telaVencedor.style.display = 'none';
+            
+            mudarJogador(1);
+            atualizarPainel();
+            renderizarHistoricos();
+            criarMesa();
+        }
+
+        // ================= SISTEMA DE FOGOS DE ARTIFÍCIO NATIVO =================
+        const canvas = document.getElementById('canvas-fogos');
+        const ctx = canvas.getContext('2d');
+        let animacaoFogosID;
+        let particulas = [];
+        let fogosAtivos = false;
+
+        function redimensionarCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', redimensionarCanvas);
+        redimensionarCanvas();
+
+        class Particula {
+            constructor(x, y, cor) {
+                this.x = x;
+                this.y = y;
+                this.cor = cor;
+                this.raio = Math.random() * 3 + 1;
+                this.velocidadeX = Math.random() * 6 - 3;
+                this.velocidadeY = Math.random() * 6 - 3;
+                this.alfa = 1;
+                this.gravidade = 0.05;
+            }
+            desenhar() {
+                ctx.save();
+                ctx.globalAlpha = this.alfa;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.raio, 0, Math.PI * 2);
+                ctx.fillStyle = this.cor;
+                ctx.fill();
+                ctx.restore();
+            }
+            atualizar() {
+                this.velocidadeY += this.gravidade;
+                this.x += this.velocidadeX;
+                this.y += this.velocidadeY;
+                this.alfa -= 0.015;
+            }
+        }
+
+        function criarExplosao(x, y) {
+            const cores = ['#f1c40f', '#e74c3c', '#3498db', '#2ecc71', '#e67e22', '#9b59b6', '#fff'];
+            const corAleatoria = cores[Math.floor(Math.random() * cores.length)];
+            for (let i = 0; i < 45; i++) {
+                partculas.push(new Particula(x, y, corAleatoria));
+            }
+        }
+
+        function loopFogos() {
+            if (!fogosAtivos) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (Math.random() < 0.08) {
+                criarExplosao(Math.random() * canvas.width, Math.random() * (canvas.height * 0.7));
+            }
+
+            for (let i = particulas.length - 1; i >= 0; i--) {
+                particulas[i].atualizar();
+                particulas[i].desenhar();
+                if (particulas[i].alfa <= 0) {
+                    particulas.splice(i, 1);
+                }
+            }
+            animacaoFogosID = requestAnimationFrame(loopFogos);
+        }
+
+        function soltarFogos() {
+            fogosAtivos = true;
+            particulas = [];
+            loopFogos();
+        }
+
+        function pararFogos() {
+            fogosAtivos = false;
+            cancelAnimationFrame(animacaoFogosID);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particulas = [];
+        }
+
+        criarMesa();
+    </script>
+</body>
+</html>
